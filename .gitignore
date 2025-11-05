@@ -1,7 +1,88 @@
-/build/
+# ==========================================
+#   C++ / CMake Git Ignore Template
+# ==========================================
 
-# 可执行文件和目标文件
+# === 1️⃣ 编译输出（build 目录等）===
+build/
+build-debug/
+build-release/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+Makefile
+CMakeScripts/
+Testing/
+CTestTestfile.cmake
+install_manifest.txt
+compile_commands.json
+compile_flags.txt
+
+# Ninja / Make build artifacts
+*.ninja
+.ninja_deps
+.ninja_log
+
+# === 2️⃣ 可执行文件与二进制产物 ===
 *.o
-*.out
+*.obj
+*.lo
+*.la
+*.a
+*.lib
+*.so
+*.dll
+*.dylib
 *.exe
-*.class
+*.out
+*.app
+
+# === 3️⃣ IDE / 编辑器配置文件 ===
+# Visual Studio Code
+.vscode/
+# CLion / JetBrains IDEs
+.idea/
+# Xcode
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+# Eclipse / Code::Blocks
+.project
+.cproject
+.settings/
+*.workspace
+
+# === 4️⃣ 系统文件与临时缓存 ===
+.DS_Store
+Thumbs.db
+*~
+*.swp
+*.bak
+*.tmp
+*.log
+*.old
+
+# === 5️⃣ 测试输出、覆盖率文件 ===
+*.gcda
+*.gcno
+*.gcov
+*.gcov.json
+*.profraw
+*.profdata
+
+# === 6️⃣ Package / Install Artifacts ===
+*.deb
+*.rpm
+*.tar.gz
+*.zip
+*.7z
+
+# === 7️⃣ 外部依赖（如 vendored libraries）===
+third_party/build/
+external/
+deps/
+
+# === 8️⃣ 忽略用户本地配置 ===
+.env
+.local/
+cache/
+logs/
