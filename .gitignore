@@ -1,1 +1,7 @@
-/build
+/build/
+
+# 可执行文件和目标文件
+*.o
+*.out
+*.exe
+*.class
