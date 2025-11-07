@@ -376,7 +376,14 @@ public:
 	~HybridManufacturing();
 	void GetVoronoiCells();
 	bool JudgeIntersectTriangleAndCircle(Vector3 v1, Vector3 v2, Vector3 v3, Vector3 center, double r);
+
 	int CollisionDetectionForSubtractiveManufacturing(cutter the_nozzle, clock_t start_time_collision);
+	int OritationScore(cutter the_nozzle, clock_t start_time_collision);
+
+
+	
+	int keepToolParam();
+
 	void creat_red_ball(string file_name, std::vector<Eigen::MatrixXd> vis_points);
 	void creat_green_ball(string file_name, std::vector<Eigen::MatrixXd> vis_points, vector<double> color_map);
 	double distance_3d(cv::Point3d a, cv::Point3d b);

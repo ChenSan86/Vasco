@@ -17,7 +17,7 @@
 #include <CGAL/Exact_predicates_exact_constructions_kernel.h>
 #include <CGAL/Surface_mesh.h>
 #include <CGAL/Polygon_mesh_processing/corefinement.h>
-//#include <CGAL/Polygon_mesh_processing/IO/polygon_mesh_io.h>
+
 #include <CGAL/squared_distance_3.h>
 #include <CGAL/Simple_cartesian.h>
 #include <CGAL/Polygon_2.h>

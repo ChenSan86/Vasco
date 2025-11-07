@@ -782,13 +782,266 @@ int HybridManufacturing::CollisionDetectionForSubtractiveManufacturing(cutter th
 	return 0;
 }
 
+int HybridManufacturing::OritationScore(cutter the_nozzle, clock_t start_time_collision)
+{
+
+	double sum_time = 0;
+	int test_cont_num = 0;
+	int cont_num = 0;
+	sampling_subtractive.OrientationSamplePoints();
+	Eigen::Matrix3d rotMatrix;
+	std::vector<bool> flag_accessible_points;
+	std::vector<bool> flag_covering_points;
+
+
+
+	vector<bool> is_accessible_points(V.rows());
+	for (int i = 0; i < V.rows(); i++)
+		is_accessible_points[i] = true;
+
+	flag_accessible_points.resize(all_voronoi_cells.size());
+	flag_covering_points.resize(all_voronoi_cells.size());
+	flag_voronoi_has_been_printed.resize(all_voronoi_cells.size());
+
+	for (int i = 0; i < all_voronoi_cells.size(); i++)
+	{
+		flag_accessible_points[i] = false;
+		flag_voronoi_has_been_printed[i] = true;
+		flag_covering_points[i] = false;
+	}
+
+	for (int ori = 0; ori < sampling_subtractive.sample_points.size(); ori++)
+	{
+
+		///////////////////rotate/////////////////////
+		std::vector<Eigen::MatrixXd> temp_V;
+		temp_V.resize(V.rows());
+		for (int i = 0; i < V.rows(); i++)
+		{
+			temp_V[i].resize(3, 1);
+			temp_V[i](0, 0) = V.row(i).x();
+			temp_V[i](1, 0) = V.row(i).y();
+			temp_V[i](2, 0) = V.row(i).z();
+		}
+		vector<std::vector<Eigen::MatrixXd>> temp_new_V;
+		temp_new_V.resize(V.rows());
+		for (int i = 0; i < V.rows(); i++)
+		{
+			temp_new_V[i].resize(all_voronoi_cells[i].all_points_in_polygon.size());
+			for (int k = 0; k < temp_new_V[i].size(); k++)
+			{
+				temp_new_V[i][k].resize(3, 1);
+				temp_new_V[i][k](0, 0) = all_voronoi_cells[i].all_points_in_polygon[k].m_x;
+				temp_new_V[i][k](1, 0) = all_voronoi_cells[i].all_points_in_polygon[k].m_y;
+				temp_new_V[i][k](2, 0) = all_voronoi_cells[i].all_points_in_polygon[k].m_z;
+			}
+		}
+
+		Eigen::Vector3d vectorBefore(0, 0, 1);
+		Eigen::Vector3d vectorAfter(sampling_subtractive.sample_points[ori].x, sampling_subtractive.sample_points[ori].y, sampling_subtractive.sample_points[ori].z);
+		rotMatrix = Eigen::Quaterniond::FromTwoVectors(vectorBefore, vectorAfter).toRotationMatrix();
+		for (int i = 0; i < V.rows(); i++)
+			temp_V[i] = rotMatrix.inverse() * temp_V[i];
+		for (int i = 0; i < V.rows(); i++)
+			for (int j = 0; j < temp_new_V[i].size(); j++)
+				temp_new_V[i][j] = rotMatrix.inverse() * temp_new_V[i][j];
+		vector<Vector3> all_normal_of_cells;
+		all_normal_of_cells.resize(all_voronoi_cells.size());
+		vector<vector<cv::Point3d>> temp_vis;
+		for (int i = 0; i < all_voronoi_cells.size(); i++)
+		{
+			if (all_voronoi_cells[i].is_available == true)
+			{
+				all_normal_of_cells[i].m_x = all_normal_of_cells[i].m_y = all_normal_of_cells[i].m_z = 0;
+				for (int j = 0; j < 1; j++)
+				{
+					Vector3 v1 = Vector3(temp_V[all_voronoi_cells[i].site](0, 0), temp_V[all_voronoi_cells[i].site](1, 0), temp_V[all_voronoi_cells[i].site](2, 0));
+					Vector3 v2 = Vector3(temp_new_V[i][j](0, 0), temp_new_V[i][j](1, 0), temp_new_V[i][j](2, 0));
+					Vector3 v3 = Vector3(temp_new_V[i][(j + 1) % all_voronoi_cells[i].all_points_in_polygon.size()](0, 0), temp_new_V[i][(j + 1) % all_voronoi_cells[i].all_points_in_polygon.size()](1, 0), temp_new_V[i][(j + 1) % all_voronoi_cells[i].all_points_in_polygon.size()](2, 0));
+					double ans = (v2.m_x - v1.m_x) * (v2.m_y - v3.m_y) - (v2.m_y - v1.m_y) * (v2.m_x - v3.m_x);
+					// if (ans > 0)	//is clockwise
+					//	swap(v2, v3);
+					double na = (v2.m_y - v1.m_y) * (v3.m_z - v1.m_z) - (v2.m_z - v1.m_z) * (v3.m_y - v1.m_y);
+					double nb = (v2.m_z - v1.m_z) * (v3.m_x - v1.m_x) - (v2.m_x - v1.m_x) * (v3.m_z - v1.m_z);
+					double nc = (v2.m_x - v1.m_x) * (v3.m_y - v1.m_y) - (v2.m_y - v1.m_y) * (v3.m_x - v1.m_x);
+					Vector3 vn(na, nb, nc);
+					// all_normal_of_triangles_in_cells[i][j] = vn;
+					all_normal_of_cells[i].m_x += vn.m_x;
+					all_normal_of_cells[i].m_y += vn.m_y;
+					all_normal_of_cells[i].m_z += vn.m_z;
+				}
+				all_normal_of_cells[i] /= all_voronoi_cells[i].all_points_in_polygon.size();
+				all_normal_of_cells[i].Normalized();
+
+				all_voronoi_cells[i].all_normal_in_all_ori.push_back(all_normal_of_cells[i]);
+
+				vector<cv::Point3d> temp_vec;
+				temp_vis.push_back(temp_vec);
+				cv::Point3d v_site = cv::Point3d(temp_V[all_voronoi_cells[i].site](0, 0), temp_V[all_voronoi_cells[i].site](1, 0), temp_V[all_voronoi_cells[i].site](2, 0));
+				cv::Point3d v_normal = cv::Point3d(all_normal_of_cells[i].m_x * 3 + v_site.x, all_normal_of_cells[i].m_y * 3 + v_site.y, all_normal_of_cells[i].m_z * 3 + v_site.z);
+				temp_vis[temp_vis.size() - 1].push_back(v_site);
+				temp_vis[temp_vis.size() - 1].push_back(v_normal);
+			}
+		}
+		if (ori == 0)
+		{
+			Visual vis_normal;
+			
+		}
+		int cont_accessible_points = 0, cont_unaccessible_points = 0;
+		double circle_r;
+
+		vector<double> max_z_of_cells(all_voronoi_cells.size());
+
+		for (int i = 0; i < all_voronoi_cells.size(); i++)
+		{
+			max_z_of_cells[i] = MIN_D;
+			for (int j = 0; j < all_voronoi_cells[i].all_points_in_polygon.size(); j++)
+				max_z_of_cells[i] = max(max_z_of_cells[i], temp_new_V[i][j](2, 0));
+		}
+
+		for (int i = 0; i < all_voronoi_cells.size(); i++)
+		{
+			if (flag_accessible_points[i] == true)
+			{
+				cont_accessible_points++;
+				continue;
+			}
+			cont_unaccessible_points++;
+			bool jud_collision = false;
+			Vector3 center_point;
+			if (all_voronoi_cells[i].is_available == true)
+			{
+				center_point.m_x = temp_V[all_voronoi_cells[i].site](0, 0) + the_nozzle.cylinder_r * all_normal_of_cells[i].m_x;
+				center_point.m_y = temp_V[all_voronoi_cells[i].site](1, 0) + the_nozzle.cylinder_r * all_normal_of_cells[i].m_y;
+				center_point.m_z = temp_V[all_voronoi_cells[i].site](2, 0) + the_nozzle.cylinder_r * all_normal_of_cells[i].m_z;
+			}
+
+			for (int ii = 0; ii < all_voronoi_cells.size(); ii++)
+			{
+				if (i != ii && all_voronoi_cells[i].is_available == true && all_voronoi_cells[ii].is_available == true)
+				{
+
+					// 碰撞检测，三角形与竖直圆柱，暂时用顶点判断//
+					bool jud_collision_2 = false;
+					// Vector3 v1 = Vector3 (temp_V[all_voronoi_cells[ii].site](0,0), temp_V[all_voronoi_cells[ii].site](1, 0), temp_V[all_voronoi_cells[ii].site](2, 0));
+					Vector3 v_boundary;
+					if (max_z_of_cells[ii] - center_point.m_z <= 0)
+					{
+						jud_collision = false;
+						continue;
+					}
+					else if (max_z_of_cells[ii] - center_point.m_z > the_nozzle.cylinder_height + the_nozzle.ball_r + the_nozzle.carriage_height)
+					{
+						jud_collision = true;
+						break;
+					}
+					else if (max_z_of_cells[ii] - center_point.m_z > the_nozzle.cylinder_height + the_nozzle.ball_r)
+					{
+						if (sqrt(pow(temp_new_V[ii][0](0, 0) - center_point.m_x, 2) + pow(temp_new_V[ii][0](1, 0) - center_point.m_y, 2)) > the_nozzle.carriage_r + 5)
+						{
+							jud_collision = false;
+							continue;
+						}
+					}
+					else if (max_z_of_cells[ii] - center_point.m_z <= the_nozzle.cylinder_height + the_nozzle.ball_r)
+					{
+						if (sqrt(pow(temp_new_V[ii][0](0, 0) - center_point.m_x, 2) + pow(temp_new_V[ii][0](1, 0) - center_point.m_y, 2)) > the_nozzle.cylinder_r + 5)
+						{
+							jud_collision = false;
+							continue;
+						}
+					}
+					for (int j = 0; j < all_voronoi_cells[ii].all_points_in_polygon.size(); j++)
+					{
+						v_boundary = Vector3(temp_new_V[ii][j](0, 0), temp_new_V[ii][j](1, 0), temp_new_V[ii][j](2, 0));
+						double diff_z = v_boundary.m_z - center_point.m_z;
+						if (diff_z <= 0)
+						{
+							continue;
+						}
+						else if (diff_z <= the_nozzle.cylinder_r + the_nozzle.cylinder_height)
+						{
+							if (pow(v_boundary.m_x - center_point.m_x, 2) + pow(v_boundary.m_y - center_point.m_y, 2) - pow(the_nozzle.cylinder_r, 2) < 0)
+							{
+								jud_collision_2 = true;
+								break;
+							}
+						}
+						else if (diff_z <= the_nozzle.cylinder_r + the_nozzle.cylinder_height + the_nozzle.carriage_height)
+						{
+							if (pow(v_boundary.m_x - center_point.m_x, 2) + pow(v_boundary.m_y - center_point.m_y, 2) - pow(the_nozzle.carriage_r, 2) < 0)
+							{
+								jud_collision_2 = true;
+								break;
+							}
+						}
+						// v3 = Vector3(temp_new_V[ii][(j + 1) % all_voronoi_cells[ii].all_points_in_polygon.size()](0, 0), temp_new_V[ii][(j + 1) % all_voronoi_cells[ii].all_points_in_polygon.size()](1, 0), temp_new_V[ii][(j + 1) % all_voronoi_cells[ii].all_points_in_polygon.size()](2, 0));
+						// jud_collision_2 = JudgeIntersectTriangleAndCircle(v1, v2 , v3, center_point, the_nozzle.cylinder_r);
+					}
+					if (jud_collision_2 == true)
+					{
+						jud_collision = true;
+						break;
+					}
+					//////////////////
+				}
+			}
+			if (jud_collision == false)
+			{
+				flag_accessible_points[i] = true;
+			}
+		}
+		num_inaccessible_points = cont_unaccessible_points;
+	}
+	int cont_number_2 = 0;
+	std::vector<Eigen::MatrixXd> vis_red_points;
+	std::vector<Eigen::MatrixXd> vis_green_points;
+	std::vector<Eigen::MatrixXd> temp_V_vis;
+	std::vector<Eigen::MatrixXd> vis_most_green_points;
+	std::vector<int> new_flag_covering_points(V.rows(), 0);
+	vector<double> color_map;
+	temp_V_vis.resize(V.rows());
+		for (int i = 0; i < V.rows(); i++)
+		{
+			temp_V_vis[i].resize(3, 1);
+			temp_V_vis[i](0, 0) = V.row(i).x();
+			temp_V_vis[i](1, 0) = V.row(i).y();
+			temp_V_vis[i](2, 0) = V.row(i).z();
+		}
+		for (int i = 0; i < all_voronoi_cells.size(); i++)
+		{
+			if (flag_accessible_points[i] != true)
+			{
+				vis_red_points.push_back(temp_V_vis[i]);
+				is_accessible_points[i] = false;
+			}
+		}
+		int total_inaccessible_points = 0;
+		int total_point_number = flag_accessible_points.size();
+
+		for (int i = 0; i < total_point_number; i++)
+		{
+			if (!flag_accessible_points[i])
+			{
+				total_inaccessible_points++;
+			}
+		}
+		double ratio = 0.0;
+		if (total_point_number > 0)
+		{
+			ratio = double(total_inaccessible_points) / total_point_number;
+		}
+		cout<<"the test ratio: "<< std::fixed << std::setprecision(10) << ratio << endl;
+		return 0;
+}
 void HybridManufacturing::creat_red_ball(string file_name, std::vector<Eigen::MatrixXd> vis_points)
 {
 	Eigen::MatrixXd V_2;
 	Eigen::MatrixXi F_2;
 
-	igl::readOBJ("C:\\Users\\honor\\Desktop\\orientation\\ball_low.obj", V_2, F_2);
-	ofstream all_balls(file_name + "_ori_"+suf+ "_unaccessivle_points.obj");
+	igl::readOBJ("/public/home/zhangxiao005/chensan/vasco/ball.obj", V_2, F_2);
+	ofstream all_balls(file_name + "_ori_"+suf+ "_unaccessible_points.obj");
 	for (int i = 0; i < vis_points.size(); i++)
 	{
 		for (int j = 0; j < V_2.rows(); j++)

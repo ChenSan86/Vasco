@@ -203,10 +203,8 @@ std::vector<std::string> remap_paths(const std::string& target_dir,
         for (const auto& path_str : src_paths)
         {
             fs::path p(path_str);
-
-            // ��ȡ��һ��Ŀ¼��
             std::string parent_name = p.parent_path().filename().string();
-            // ��ȡ�ļ�����������չ����
+
             std::string file_name = p.filename().string();
 
             // ��·��
@@ -249,191 +247,138 @@ void print_file_paths(const vector<string>& file_paths)
         cout << i + 1 << ". " << file_paths[i] << endl;
     }
 }
-// int main() {
-
-//     auto start_time = std::chrono::high_resolution_clock::now();
-
-//     cutter cutting_tool;
-//     cutting_tool.cylinder_r = 1.5;                 // 1.5
-//     cutting_tool.cylinder_height = 6;              // 25
-//     cutting_tool.ball_r = cutting_tool.cylinder_r; // 1.5
-//     cutting_tool.carriage_r = 0;                   // 25
-//     cutting_tool.carriage_height = 0;              // 30
-
-//     std::uniform_real_distribution<> dis(1, 2);        // 0.5, 4)
-//     std::uniform_real_distribution<> dis2(15.0, 25.0); // 0.5, 8)
-//     std::uniform_real_distribution<> dis3(20, 40);     // 20, 30)
-//     std::uniform_real_distribution<> dis4(15.0, 25.0); // 0.5, 8)
-//     std::random_device rd1, rd2, rd3, rd4;
-//     std::mt19937 gen1(rd1()); // ��һ��������
-//     std::mt19937 gen2(rd2());
-//     std::mt19937 gen3(rd3());
-//     std::mt19937 gen4(rd4());
-
-//     vector<string> all_obj_files = get_subfolder_same_name_files("/public/home/zhangxiao005/chensan/test");
-//     vector<string> remap_paths_1 = remap_paths("/public/home/zhangxiao005/chensan/test_done", all_obj_files);
-//     print_file_paths(all_obj_files);
-//     print_file_paths(remap_paths_1);
-
-//     for (int file_idx = 0; file_idx < static_cast<int>(all_obj_files.size()); file_idx++)
-//     {
-//         string file_name = all_obj_files[file_idx];
-//         string file_name2 = file_name.substr(file_name.size() - 4);
-//         cout << "================================================" << endl;
-//         cout << file_name2 << endl;
-//         cout << "================================================" << endl;
-//         Eigen::MatrixXd V1;
-//         Eigen::MatrixXi F1;
-//         Eigen::MatrixXd N1;
-//         clock_t start_time_collision = clock();
-
-
-//         cutting_tool.cylinder_r = 1.46368;
-//         cutting_tool.ball_r = cutting_tool.cylinder_r;
-//         cutting_tool.cylinder_height = 15.3158;
-//         cutting_tool.carriage_r = 23.442;
-//         cutting_tool.carriage_height = 17.2166;
-
-//         string path_obj = file_name + ".obj";
-//         igl::readOBJ(path_obj, V1, F1);
-//         igl::per_vertex_normals(V1, F1, N1);
-//         file_name = remap_paths_1[file_idx];
-//         HybridManufacturing obj_1(file_name, "origin", V1, F1, N1);
-//         obj_1.open_vis_voronoi = 0;
-//         obj_1.open_vis_red_points = 1;
-//         obj_1.open_vis_green_points = 0;
-//         obj_1.open_vis_stair_case = 0;
-//         obj_1.open_change_orientation = 0;
-//         obj_1.open_count_red_points = 1;
-//         obj_1.open_calculate_collision_points = 1;
-//         obj_1.open_keep_points = 1;
-//         obj_1.if_keep_other_info = 1;
-//         obj_1.if_debug = false;
-//         obj_1.GetVoronoiCells();
-//         obj_1.CollisionDetectionForSubtractiveManufacturing(cutting_tool, start_time_collision);
-//         cout << "=========================finish  " << file_name << "=========================\n"
-//             << endl;
-//     } // �������Ƴ�����ķֺ�
-
-//     auto end_time = std::chrono::high_resolution_clock::now();
-//     auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time);
-
-//     // ת��ΪСʱ:����:��.�����ʽ
-//     auto total_ms = duration.count();
-//     auto hours = total_ms / (1000 * 60 * 60);
-//     auto minutes = (total_ms % (1000 * 60 * 60)) / (1000 * 60);
-//     auto seconds = (total_ms % (1000 * 60)) / 1000;
-//     auto ms = total_ms % 1000;
-
-//     cout << "\n===========================================" << endl;
-//     cout << "�������������!" << endl;
-//     cout << "����������ʱ��: " << hours << ":"
-//         << std::setfill('0') << std::setw(2) << minutes << ":"
-//         << std::setfill('0') << std::setw(2) << seconds << "."
-//         << std::setfill('0') << std::setw(3) << ms << endl;
-//     cout << "===========================================" << endl;
-
-//     return 0; // ����return���
-
-// }
-int main()
-{
-    #ifdef _OPENMP
-    std::cout << "[OpenMP] enabled, max threads = " << omp_get_max_threads() << "\n";
-#else
-    std::cout << "[OpenMP] NOT enabled\n";
-#endif
-
-    auto start_time = std::chrono::high_resolution_clock::now();
-
+int test_one_model_1(string input_dir, string out_dir){
+     auto start_time = std::chrono::high_resolution_clock::now();
     cutter cutting_tool;
     cutting_tool.cylinder_r = 1.5;                 // 1.5
     cutting_tool.cylinder_height = 6;              // 25
     cutting_tool.ball_r = cutting_tool.cylinder_r; // 1.5
     cutting_tool.carriage_r = 0;                   // 25
     cutting_tool.carriage_height = 0;              // 30
-
     std::uniform_real_distribution<> dis(1, 2);        // 0.5, 4)
     std::uniform_real_distribution<> dis2(15.0, 25.0); // 0.5, 8)
     std::uniform_real_distribution<> dis3(20, 40);     // 20, 30)
     std::uniform_real_distribution<> dis4(15.0, 25.0); // 0.5, 8)
     std::random_device rd1, rd2, rd3, rd4;
     std::mt19937 gen1(rd1()); // ��һ��������
-    std::mt19937 gen2(rd2()); 
-    std::mt19937 gen3(rd3()); 
-    std::mt19937 gen4(rd4()); 
-
-    std::vector<Eigen::Matrix3d> all_rotMatrix = load_matrices("/public/home/zhangxiao005/chensan/matric.txt");
-    vector<string> all_obj_files = get_subfolder_same_name_files("/public/home/zhangxiao005/chensan/new_1431_1610");
-    vector<string> remap_paths_1 = remap_paths("/public/home/zhangxiao005/chensan/new_done_1431_1610", all_obj_files);
-    // printMatrices(all_rotMatrix);
-    // print_file_paths(all_obj_files);
+    std::mt19937 gen2(rd2());
+    std::mt19937 gen3(rd3());
+    std::mt19937 gen4(rd4());
+    vector<string> all_obj_files = get_subfolder_same_name_files("/public/home/zhangxiao005/chensan/test");
+    vector<string> remap_paths_1 = remap_paths("/public/home/zhangxiao005/chensan/test_done_1", all_obj_files);
+    print_file_paths(all_obj_files);
     print_file_paths(remap_paths_1);
-
     for (int file_idx = 0; file_idx < static_cast<int>(all_obj_files.size()); file_idx++)
     {
         string file_name = all_obj_files[file_idx];
         string file_name2 = file_name.substr(file_name.size() - 4);
-        cout << "=========================begin  " << file_name2 << "=========================\n";
-
-
+        cout << "================================================" << endl;
+        cout << file_name2 << endl;
+        cout << "================================================" << endl;
         Eigen::MatrixXd V1;
         Eigen::MatrixXi F1;
         Eigen::MatrixXd N1;
         clock_t start_time_collision = clock();
-
-        
-        cutting_tool.cylinder_r = dis(gen1);
+        cutting_tool.cylinder_r = 1.46368;
         cutting_tool.ball_r = cutting_tool.cylinder_r;
-        cutting_tool.cylinder_height = dis2(gen2);
-        cutting_tool.carriage_r = dis3(gen3);
-        cutting_tool.carriage_height = dis4(gen4);
-       
+        cutting_tool.cylinder_height = 15.3158;
+        cutting_tool.carriage_r = 23.442;
+        cutting_tool.carriage_height = 17.2166;
         string path_obj = file_name + ".obj";
         igl::readOBJ(path_obj, V1, F1);
         igl::per_vertex_normals(V1, F1, N1);
         file_name = remap_paths_1[file_idx];
         HybridManufacturing obj_1(file_name, "origin", V1, F1, N1);
-        obj_1.open_vis_voronoi = 0;
-        obj_1.open_vis_red_points = 0;
+        obj_1.open_vis_voronoi = 1;
+        obj_1.open_vis_red_points = 1;
         obj_1.open_vis_green_points = 0;
         obj_1.open_vis_stair_case = 0;
         obj_1.open_change_orientation = 0;
         obj_1.open_count_red_points = 1;
-        obj_1.open_calculate_collision_points = 1;
-        obj_1.open_keep_points = 0;
+        obj_1.open_calculate_collision_points = 0;
+        obj_1.open_keep_points = 1;
         obj_1.if_keep_other_info = 1;
         obj_1.if_debug = false;
+        obj_1.GetVoronoiCells();
+        obj_1.OritationScore(cutting_tool, start_time_collision);
+        cout << "=========================finish  " << file_name << "=========================\n"
+            << endl;
+    } // �������Ƴ�����ķֺ�
 
-        int max_iterations = all_rotMatrix.size();
-        #pragma omp parallel for
-        for (int i = 0; i < max_iterations; i++)
-        {
-            clock_t start_time_collision_inner = clock();
-            Eigen::MatrixXd V;
-            Eigen::MatrixXi F;
-            Eigen::MatrixXd N;
-            Eigen::Matrix3d rotation_matrix = all_rotMatrix[i];
-            V = V1 * rotation_matrix.transpose();
-            N = N1 * rotation_matrix.transpose();
-            F = F1;
-            string index = std::to_string(i);
-            HybridManufacturing obj_2(file_name, index, V, F, N);
-            obj_2.open_vis_voronoi = 0;
-            obj_2.open_vis_red_points = 0;
-            obj_2.open_vis_green_points = 0;
-            obj_2.open_vis_stair_case = 0;
-            obj_2.open_change_orientation = 0;
-            obj_2.open_count_red_points = 1;
-            obj_2.open_calculate_collision_points = 1;
-            obj_2.open_keep_points = 0;
-            obj_2.if_keep_other_info = 0;
-            obj_2.if_debug = false;
+    auto end_time = std::chrono::high_resolution_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time);
 
-            obj_2.GetVoronoiCells();
-            obj_2.CollisionDetectionForSubtractiveManufacturing(cutting_tool, start_time_collision_inner);
+    // ת��ΪСʱ:����:��.�����ʽ
+    auto total_ms = duration.count();
+    auto hours = total_ms / (1000 * 60 * 60);
+    auto minutes = (total_ms % (1000 * 60 * 60)) / (1000 * 60);
+    auto seconds = (total_ms % (1000 * 60)) / 1000;
+    auto ms = total_ms % 1000;
 
-        } // �������Ƴ�����ķֺ�
+    cout << "\n===========================================" << endl;
+    cout << "�������������!" << endl;
+    cout << "����������ʱ��: " << hours << ":"
+        << std::setfill('0') << std::setw(2) << minutes << ":"
+        << std::setfill('0') << std::setw(2) << seconds << "."
+        << std::setfill('0') << std::setw(3) << ms << endl;
+    cout << "===========================================" << endl;
+
+    return 0; // ����return���
+
+
+}
+int test_one_model(string input_dir, string out_dir){
+    auto start_time = std::chrono::high_resolution_clock::now();
+    cutter cutting_tool;
+    cutting_tool.cylinder_r = 1.5;                 // 1.5
+    cutting_tool.cylinder_height = 6;              // 25
+    cutting_tool.ball_r = cutting_tool.cylinder_r; // 1.5
+    cutting_tool.carriage_r = 0;                   // 25
+    cutting_tool.carriage_height = 0;              // 30
+    std::uniform_real_distribution<> dis(1, 2);        // 0.5, 4)
+    std::uniform_real_distribution<> dis2(15.0, 25.0); // 0.5, 8)
+    std::uniform_real_distribution<> dis3(20, 40);     // 20, 30)
+    std::uniform_real_distribution<> dis4(15.0, 25.0); // 0.5, 8)
+    std::random_device rd1, rd2, rd3, rd4;
+    std::mt19937 gen1(rd1()); // ��һ��������
+    std::mt19937 gen2(rd2());
+    std::mt19937 gen3(rd3());
+    std::mt19937 gen4(rd4());
+    vector<string> all_obj_files = get_subfolder_same_name_files("/public/home/zhangxiao005/chensan/test");
+    vector<string> remap_paths_1 = remap_paths("/public/home/zhangxiao005/chensan/test_done_1", all_obj_files);
+    print_file_paths(all_obj_files);
+    print_file_paths(remap_paths_1);
+    for (int file_idx = 0; file_idx < static_cast<int>(all_obj_files.size()); file_idx++)
+    {
+        string file_name = all_obj_files[file_idx];
+        string file_name2 = file_name.substr(file_name.size() - 4);
+        cout << "================================================" << endl;
+        cout << file_name2 << endl;
+        cout << "================================================" << endl;
+        Eigen::MatrixXd V1;
+        Eigen::MatrixXi F1;
+        Eigen::MatrixXd N1;
+        clock_t start_time_collision = clock();
+        cutting_tool.cylinder_r = 1.46368;
+        cutting_tool.ball_r = cutting_tool.cylinder_r;
+        cutting_tool.cylinder_height = 15.3158;
+        cutting_tool.carriage_r = 23.442;
+        cutting_tool.carriage_height = 17.2166;
+        string path_obj = file_name + ".obj";
+        igl::readOBJ(path_obj, V1, F1);
+        igl::per_vertex_normals(V1, F1, N1);
+        file_name = remap_paths_1[file_idx];
+        HybridManufacturing obj_1(file_name, "origin", V1, F1, N1);
+        obj_1.open_vis_voronoi = 1;
+        obj_1.open_vis_red_points = 1;
+        obj_1.open_vis_green_points = 0;
+        obj_1.open_vis_stair_case = 0;
+        obj_1.open_change_orientation = 0;
+        obj_1.open_count_red_points = 1;
+        obj_1.open_calculate_collision_points = 0;
+        obj_1.open_keep_points = 1;
+        obj_1.if_keep_other_info = 1;
+        obj_1.if_debug = false;
         obj_1.GetVoronoiCells();
         obj_1.CollisionDetectionForSubtractiveManufacturing(cutting_tool, start_time_collision);
         cout << "=========================finish  " << file_name << "=========================\n"
@@ -459,85 +404,12 @@ int main()
     cout << "===========================================" << endl;
 
     return 0; // ����return���
+
 }
 
-// int test()
-// {
-//     // ��¼����ʼʱ��
-//     auto start_time = std::chrono::high_resolution_clock::now();
 
-//     // ����raw_data_1�µ�����ģ���ļ��У���ȡÿ��ģ���ļ����µ�obj�ļ�
-//     vector<string> all_obj_files;
-//     vector<string> all_obj_names;
 
-//     for (const auto &entry : fs::directory_iterator(my_file_path_duplicate))
-//     {
-//         if (entry.is_directory())
-//         {
-//             string model_folder = entry.path().filename().string();
-//             string model_path = entry.path().string();
-
-//             // ��ÿ��ģ���ļ����²���obj�ļ�
-//             get_need_file(model_path, all_obj_files, all_obj_names, need_extension);
-//         }
-//     }
-
-//     // ����ȫ�ֱ���
-//     my_file = all_obj_files;
-//     my_file_name = all_obj_names;
-
-//     unsigned int max_threads = std::thread::hardware_concurrency() - 5;
-//     // std::thread::hardware_concurrency() - 17
-//     cout << "core number is " << max_threads << endl;
-//     if (max_threads == 0)
-//         max_threads = 4; // ���޷������Ĭ��4�߳�
-//     std::vector<std::thread> threads;
-//     for (int i = 0; i < my_file.size(); i++)
-//     {
-//         cout << i << endl;
-//         // ������󲢷���
-//         while (threads.size() >= max_threads)
-//         {
-//             for (auto it = threads.begin(); it != threads.end();)
-//             {
-//                 if (it->joinable())
-//                 {
-//                     it->join();
-//                     it = threads.erase(it);
-//                 }
-//                 else
-//                 {
-//                     ++it;
-//                 }
-//             }
-//             std::this_thread::sleep_for(std::chrono::milliseconds(100));
-//         }
-//         std::cout << "Starting Vascotask " << i << "...\n";
-//         threads.emplace_back(Vascotask, i);
-//     }
-//     // �ȴ������������
-//     for (auto &t : threads)
-//     {
-//         if (t.joinable())
-//             t.join();
-//     }
-
-//     // ��¼�������ʱ�䲢����������ʱ��
-//     auto end_time = std::chrono::high_resolution_clock::now();
-//     auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time);
-
-//     // ת��ΪСʱ:����:��.�����ʽ
-//     auto total_ms = duration.count();
-//     auto hours = total_ms / (1000 * 60 * 60);
-//     auto minutes = (total_ms % (1000 * 60 * 60)) / (1000 * 60);
-//     auto seconds = (total_ms % (1000 * 60)) / 1000;
-//     auto ms = total_ms % 1000;
-
-//     cout << "\n===========================================" << endl;
-//     cout << "�������������!" << endl;
-//     cout << "����������ʱ��: " << hours << ":"
-//          << std::setfill('0') << std::setw(2) << minutes << ":"
-//          << std::setfill('0') << std::setw(2) << seconds << "."
-//          << std::setfill('0') << std::setw(3) << ms << endl;
-//     cout << "===========================================" << endl;
-// }
+int main(){
+    test_one_model_1("/public/home/zhangxiao005/chensan/test","/public/home/zhangxiao005/chensan/test_done_1");
+    return 0;
+}
