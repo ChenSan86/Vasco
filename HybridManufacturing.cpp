@@ -782,7 +782,7 @@ int HybridManufacturing::CollisionDetectionForSubtractiveManufacturing(cutter th
 	return 0;
 }
 
-int HybridManufacturing::OritationScore(cutter the_nozzle, clock_t start_time_collision)
+double HybridManufacturing::OritationScore(cutter the_nozzle, clock_t start_time_collision)
 {
 
 	double sum_time = 0;
@@ -792,17 +792,12 @@ int HybridManufacturing::OritationScore(cutter the_nozzle, clock_t start_time_co
 	Eigen::Matrix3d rotMatrix;
 	std::vector<bool> flag_accessible_points;
 	std::vector<bool> flag_covering_points;
-
-
-
 	vector<bool> is_accessible_points(V.rows());
 	for (int i = 0; i < V.rows(); i++)
 		is_accessible_points[i] = true;
-
 	flag_accessible_points.resize(all_voronoi_cells.size());
 	flag_covering_points.resize(all_voronoi_cells.size());
 	flag_voronoi_has_been_printed.resize(all_voronoi_cells.size());
-
 	for (int i = 0; i < all_voronoi_cells.size(); i++)
 	{
 		flag_accessible_points[i] = false;
@@ -1032,8 +1027,7 @@ int HybridManufacturing::OritationScore(cutter the_nozzle, clock_t start_time_co
 		{
 			ratio = double(total_inaccessible_points) / total_point_number;
 		}
-		cout<<"the test ratio: "<< std::fixed << std::setprecision(10) << ratio << endl;
-		return 0;
+		return ratio;
 }
 void HybridManufacturing::creat_red_ball(string file_name, std::vector<Eigen::MatrixXd> vis_points)
 {

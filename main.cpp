@@ -300,7 +300,8 @@ int test_one_model_1(string input_dir, string out_dir){
         obj_1.if_keep_other_info = 1;
         obj_1.if_debug = false;
         obj_1.GetVoronoiCells();
-        obj_1.OritationScore(cutting_tool, start_time_collision);
+        double a = obj_1.OritationScore(cutting_tool, start_time_collision);
+        cout<<"The ratio is: "<<a<<endl;
         cout << "=========================finish  " << file_name << "=========================\n"
             << endl;
     } // �������Ƴ�����ķֺ�

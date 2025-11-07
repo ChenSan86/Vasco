@@ -378,7 +378,7 @@ public:
 	bool JudgeIntersectTriangleAndCircle(Vector3 v1, Vector3 v2, Vector3 v3, Vector3 center, double r);
 
 	int CollisionDetectionForSubtractiveManufacturing(cutter the_nozzle, clock_t start_time_collision);
-	int OritationScore(cutter the_nozzle, clock_t start_time_collision);
+	double OritationScore(cutter the_nozzle, clock_t start_time_collision);
 
 
 	
