@@ -350,6 +350,13 @@ struct VoronoiCell
 	vector<Vector3> all_points_in_polygon;
 	vector<Vector3> all_normal_in_all_ori;
 };
+struct OriModel
+{
+	Eigen::MatrixXd V;
+	Eigen::MatrixXi F;
+	Eigen::MatrixXd NN;
+	double score;
+};
 
 //struct face
 //{
@@ -373,12 +380,24 @@ class HybridManufacturing
 {
 public:
 	HybridManufacturing(std::string file_name, std::string suf, Eigen::MatrixXd V, Eigen::MatrixXi F, Eigen::MatrixXd NN);
+	HybridManufacturing(std::string file_name, std::string suf, Eigen::MatrixXd V, Eigen::MatrixXi F, Eigen::MatrixXd NN,const std::string& filename);
 	~HybridManufacturing();
+	void clean_cache();
+	vector<OriModel> _load_ori_model(const vector<Eigen::Matrix3d> all_rotMatrix, Eigen::MatrixXd V1, Eigen::MatrixXi F1, Eigen::MatrixXd N1);
+	vector<Eigen::Matrix3d> _load_matrices(const std::string& filename);
+
+
+
 	void GetVoronoiCells();
 	bool JudgeIntersectTriangleAndCircle(Vector3 v1, Vector3 v2, Vector3 v3, Vector3 center, double r);
 
+	
+
 	int CollisionDetectionForSubtractiveManufacturing(cutter the_nozzle, clock_t start_time_collision);
-	double OritationScore(cutter the_nozzle, clock_t start_time_collision);
+	vector<double> all_oritation_result();
+
+	double OritationScore(cutter the_nozzle);
+	vector<double> all_oritation_score(cutter the_nozzle);
 
 
 	
@@ -407,6 +426,14 @@ public:
 	vector<Eigen::MatrixXd> V_2;
 	Eigen::MatrixXi F;
 	Eigen::MatrixXd NN;
+	vector<Eigen::Matrix3d> rotation_matrices;
+
+
+
+	vector<OriModel> all_model;
+
+
+
 	vector<Vector3> V_bottom;
 	vector<vector<Vector3>> normal_all_ori_V;
 	vector<vector<bool>> is_fragile_V;
@@ -419,6 +446,7 @@ public:
 	vector<int> flag_voronoi_has_been_printed;
 	vector<saved_mesh> all_saved_mesh;
 	SAMPLE_ON_BALL sampling_subtractive;
+
 	vector<VoronoiCell> all_voronoi_cells;
 	vector<vector<int>> ori_num_points_of_ori_in_all_the_area_S;
 	vector<vector<int>> pathes_include_S, pathes_include_sample_points, paths_include_covering_points;

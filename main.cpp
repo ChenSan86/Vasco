@@ -14,6 +14,7 @@
 #include <iostream>
 #include <igl/writeOBJ.h>
 #include <igl/writeSTL.h>
+#include <fstream>
 
 
 #include "HybridManufacturing.h"
@@ -300,7 +301,7 @@ int test_one_model_1(string input_dir, string out_dir){
         obj_1.if_keep_other_info = 1;
         obj_1.if_debug = false;
         obj_1.GetVoronoiCells();
-        double a = obj_1.OritationScore(cutting_tool, start_time_collision);
+        double a = obj_1.OritationScore(cutting_tool);
         cout<<"The ratio is: "<<a<<endl;
         cout << "=========================finish  " << file_name << "=========================\n"
             << endl;
@@ -348,6 +349,7 @@ int test_one_model(string input_dir, string out_dir){
         igl::readOBJ(path_obj, V1, F1);
         igl::per_vertex_normals(V1, F1, N1);
         file_name = remap_paths_1[file_idx];
+
         HybridManufacturing obj_1(file_name, "origin", V1, F1, N1);
         obj_1.open_vis_voronoi = 0;
         obj_1.open_vis_red_points = 0;
@@ -360,7 +362,7 @@ int test_one_model(string input_dir, string out_dir){
         obj_1.if_keep_other_info = 0;
         obj_1.if_debug = false;
         obj_1.GetVoronoiCells();
-        double a = obj_1.OritationScore(cutting_tool, start_time_collision);
+        double a = obj_1.OritationScore(cutting_tool);
         cout<<"The ratio is: "<<a<<endl;
         cout << "=========================finish  " << file_name << "=========================\n"
             << endl;
@@ -429,9 +431,17 @@ int test_all_model(const string input_dir, const string output_dir)
         Eigen::MatrixXd N1;
         clock_t start_time_collision = clock();
         string path_obj = file_name + ".obj";
+
         igl::readOBJ(path_obj, V1, F1);
         igl::per_vertex_normals(V1, F1, N1);
         file_name = remap_paths_1[file_idx];
+        ofstream outfile(file_name + ".txt");
+        if (!outfile) {
+        cerr << "Cannot open file for writing!" << endl;
+        return 1;
+        }
+
+        
         HybridManufacturing obj_1(file_name, "origin", V1, F1, N1);
         obj_1.open_vis_voronoi = 0;
         obj_1.open_vis_red_points = 0;
@@ -445,6 +455,8 @@ int test_all_model(const string input_dir, const string output_dir)
         obj_1.if_debug = false;
 
         int max_iterations = all_rotMatrix.size();
+        vector<double> result;
+        result.resize(max_iterations + 1, 0.0);
         #pragma omp parallel for
         for (int i = 0; i < max_iterations; i++)
         {
@@ -470,14 +482,22 @@ int test_all_model(const string input_dir, const string output_dir)
             obj_2.if_debug = false;
 
             obj_2.GetVoronoiCells();
-            double a = obj_2.OritationScore(cutting_tool, start_time_collision);
-            cout<<a<<endl;
+            double a = obj_2.OritationScore(cutting_tool);
+            result[i] = a;
         } // �������Ƴ�����ķֺ�
         obj_1.GetVoronoiCells();
-        double b = obj_1.OritationScore(cutting_tool, start_time_collision);
-        cout << b<<endl;
+        double b = obj_1.OritationScore(cutting_tool);
+        result[max_iterations] = b;
         cout << "=========================finish  " << file_name << "=========================\n"<< endl;
+        for(int i = 0 ;i <result.size();i++){
+            cout<<"index "<<i <<" :" <<result[i]<<endl;
+            outfile<<"index "<<i <<" :" <<result[i]<<endl;
+            
+        }
+        outfile.close();
+        
     } // �������Ƴ�����ķֺ�
+    
 
     auto end_time = std::chrono::high_resolution_clock::now();
     auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time);
@@ -499,8 +519,87 @@ int test_all_model(const string input_dir, const string output_dir)
 
     return 0; // ����return���
 }
+int score_release(const string input_dir , const string output_dir){
 
+}
+int score_test(const string input_dir , const string output_dir){
+    auto start_time = std::chrono::high_resolution_clock::now();
+
+    cutter cutting_tool;
+    cutting_tool.cylinder_r = 1.5;                 // 1.5
+    cutting_tool.cylinder_height = 15;              // 25
+    cutting_tool.ball_r = cutting_tool.cylinder_r; // 1.5
+    cutting_tool.carriage_r = 20;                   // 25
+    cutting_tool.carriage_height = 20;              // 30
+
+
+    std::vector<Eigen::Matrix3d> all_rotMatrix = load_matrices("/public/home/zhangxiao005/chensan/matric.txt");
+    vector<string> all_obj_files = get_subfolder_same_name_files(input_dir);
+    vector<string> remap_paths_1 = remap_paths(output_dir, all_obj_files);
+    printMatrices(all_rotMatrix);
+    print_file_paths(all_obj_files);
+    print_file_paths(remap_paths_1);
+
+    for (int file_idx = 0; file_idx < static_cast<int>(all_obj_files.size()); file_idx++)
+    {
+        string file_name = all_obj_files[file_idx];
+        string file_name2 = file_name.substr(file_name.size() - 4);
+        cout << "================================================" << endl;
+        cout << file_name2 << endl;
+        cout << "================================================" << endl;
+        Eigen::MatrixXd V1;
+        Eigen::MatrixXi F1;
+        Eigen::MatrixXd N1;
+        clock_t start_time_collision = clock();
+        string path_obj = file_name + ".obj";
+        igl::readOBJ(path_obj, V1, F1);
+        igl::per_vertex_normals(V1, F1, N1);
+        file_name = remap_paths_1[file_idx];
+        HybridManufacturing obj_1(file_name, "origin", V1, F1, N1,"/public/home/zhangxiao005/chensan/matric.txt");
+        obj_1.open_vis_voronoi = 0;
+        obj_1.open_vis_red_points = 0;
+        obj_1.open_vis_green_points = 0;
+        obj_1.open_vis_stair_case = 0;
+        obj_1.open_change_orientation = 0;
+        obj_1.open_count_red_points = 0;
+        obj_1.open_calculate_collision_points = 0;
+        obj_1.open_keep_points = 0;
+        obj_1.if_keep_other_info = 0;
+        obj_1.if_debug = false;
+        obj_1.GetVoronoiCells();
+        cout<<obj_1.OritationScore(cutting_tool)<<endl;
+         vector<double> result= obj_1.all_oritation_score(cutting_tool);
+        cout << "=========================finish  " << file_name << "=========================\n"<< endl;
+        for(int i = 0 ;i <result.size();i++){
+            cout<<"index "<<i <<" :" <<result[i]<<endl;
+        }
+        
+        
+
+    } 
+    
+
+    auto end_time = std::chrono::high_resolution_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time);
+
+    // ת��ΪСʱ:����:��.�����ʽ
+    auto total_ms = duration.count();
+    auto hours = total_ms / (1000 * 60 * 60);
+    auto minutes = (total_ms % (1000 * 60 * 60)) / (1000 * 60);
+    auto seconds = (total_ms % (1000 * 60)) / 1000;
+    auto ms = total_ms % 1000;
+
+    cout << "\n===========================================" << endl;
+    cout << "�������������!" << endl;
+    cout << "����������ʱ��: " << hours << ":"
+        << std::setfill('0') << std::setw(2) << minutes << ":"
+        << std::setfill('0') << std::setw(2) << seconds << "."
+        << std::setfill('0') << std::setw(3) << ms << endl;
+    cout << "===========================================" << endl;
+
+    return 0; // ����return���
+}
 int main(){
-    test_all_model("/public/home/zhangxiao005/chensan/test","/public/home/zhangxiao005/chensan/test_done_1");
+   test_all_model("/public/home/zhangxiao005/chensan/test","/public/home/zhangxiao005/chensan/test_done_1");
     return 0;
 }

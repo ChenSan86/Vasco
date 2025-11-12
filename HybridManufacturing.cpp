@@ -3,6 +3,8 @@
 #include <igl/readOBJ.h>
 #include <igl/writeOBJ.h>
 #include <array>
+#include <vector>
+#include <omp.h>
 
 bool check_inside_2(Point_2 pt, Point_2* pgn_begin, Point_2* pgn_end, K traits)
 {
@@ -19,6 +21,61 @@ bool check_inside_2(Point_2 pt, Point_2* pgn_begin, Point_2* pgn_end, K traits)
 		break;
 	}
 }
+vector<Eigen::Matrix3d> HybridManufacturing::_load_matrices(const std::string& filename)
+{
+    ifstream in(filename);
+    vector<Eigen::Matrix3d> matrices;
+    double v[9];
+    while (in)
+    {
+        for (int i = 0; i < 9; ++i)
+            in >> v[i];
+        if (in)
+        {
+            Eigen::Matrix3d m;
+            for (int r = 0; r < 3; ++r)
+                for (int c = 0; c < 3; ++c)
+                    m(r, c) = v[r * 3 + c];
+            matrices.push_back(m);
+        }
+    }
+    return matrices;
+}
+vector<OriModel> HybridManufacturing::_load_ori_model(const vector<Eigen::Matrix3d> all_rotMatrix, Eigen::MatrixXd V1, Eigen::MatrixXi F1, Eigen::MatrixXd N1){
+	vector<OriModel> result;
+	int max_iterations = all_rotMatrix.size();
+	OriModel m_origin = {V1,F1,N1,0.0};
+	result.resize(max_iterations + 1);
+	result[max_iterations] = m_origin;
+	for (int i = 0; i < max_iterations;i++){
+		Eigen::MatrixXd V;
+        Eigen::MatrixXi F;
+        Eigen::MatrixXd N;
+		Eigen::Matrix3d rotation_matrix = all_rotMatrix[i];
+        V = V1 * rotation_matrix.transpose();
+        N = N1 * rotation_matrix.transpose();
+        F = F1;
+		OriModel m = {V,F,N,0.0};
+		result[i] = m;
+	}
+	return result;
+}
+
+
+HybridManufacturing::HybridManufacturing(std::string file_name, std::string suf, Eigen::MatrixXd V, Eigen::MatrixXi F, Eigen::MatrixXd NN,const std::string& filename)
+{
+	this->V = V;
+	this->F = F;
+	this->NN = NN;
+	this->file_name = file_name;
+	this->suf = suf;
+	cout<<1<<endl;
+	vector<Eigen::Matrix3d> rotation_matrices = _load_matrices(filename);
+	cout<<2<<endl;
+	this->all_model = _load_ori_model(rotation_matrices,V,F,NN);
+}
+
+
 HybridManufacturing::HybridManufacturing(std::string file_name, std::string suf, Eigen::MatrixXd V, Eigen::MatrixXi F, Eigen::MatrixXd NN)
 {
 	this->V = V;
@@ -28,10 +85,18 @@ HybridManufacturing::HybridManufacturing(std::string file_name, std::string suf,
 	this->suf = suf;
 }
 
+
+
 HybridManufacturing::~HybridManufacturing()
 {
 }
-
+void HybridManufacturing::clean_cache(){
+	all_voronoi_cells.clear();
+	V_bottom.clear();
+	
+	flag_voronoi_has_been_printed.clear();
+	num_inaccessible_points = 0;
+}
 void HybridManufacturing::GetVoronoiCells()
 {
 	int start_time = clock();
@@ -220,6 +285,7 @@ void HybridManufacturing::GetVoronoiCells()
 	Visual vis;
 	if (open_vis_voronoi == true)
 		vis.generateModelForRendering_8(all_lines, file_name + "_voronoi.obj");
+	
 }
 
 
@@ -782,7 +848,7 @@ int HybridManufacturing::CollisionDetectionForSubtractiveManufacturing(cutter th
 	return 0;
 }
 
-double HybridManufacturing::OritationScore(cutter the_nozzle, clock_t start_time_collision)
+double HybridManufacturing::OritationScore(cutter the_nozzle)
 {
 
 	double sum_time = 0;
@@ -1028,6 +1094,34 @@ double HybridManufacturing::OritationScore(cutter the_nozzle, clock_t start_time
 			ratio = double(total_inaccessible_points) / total_point_number;
 		}
 		return ratio;
+}
+vector<double> HybridManufacturing::all_oritation_score(cutter the_nozzle){
+	int size = all_model.size();
+	vector<double> result;
+	result.resize(size,0.0);
+	cout<<3<<endl;
+	for(int i = 0; i < size; i++){
+		OriModel m = all_model[i];
+		cout<<4<<endl;
+		
+		V = m.V;
+		F = m.F;
+		NN = m.NN;
+		GetVoronoiCells();
+		cout<<4<<endl;
+		m.score = OritationScore(the_nozzle);
+		cout<<5<<endl;
+		all_model[i] = m;
+		cout<<5<<endl;
+		clean_cache();
+		cout<<"---------------complete "<<i<<" "<<m.score<<"-----------------"<<endl;
+		cout<<endl;
+	}
+	for(int j = 0; j <size;j++){
+		result[j] = all_model[j].score;
+	}
+	return result;
+	
 }
 void HybridManufacturing::creat_red_ball(string file_name, std::vector<Eigen::MatrixXd> vis_points)
 {
