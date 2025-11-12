@@ -35,7 +35,7 @@ HybridManufacturing::~HybridManufacturing()
 void HybridManufacturing::GetVoronoiCells()
 {
 	int start_time = clock();
-	double threshold_z = 0;
+	double threshold_z = -1;
 	vector<vector<Eigen::Vector3d>> all_lines;
 	double min_z = MAX_D;
 
